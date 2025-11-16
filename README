@@ -1,0 +1,216 @@
+# Proyecto 1 – Estructuras de Datos segundo Ciclo 2025
+## CourierQuest  
+
+### Participantes
+- Jordan Briones  
+- Egnio Salvador  
+- Josue Sanchez  
+
+#link de repositorio de git 
+
+
+---
+
+## Descripción General Parte I
+
+CourierQuest es un videojuego desarrollado en Python utilizando la librería Pygame.  
+Su objetivo es aplicar los principios de estructuras de datos, programación orientada a objetos (POO) y análisis de complejidad en el desarrollo de un entorno interactivo.
+
+El jugador controla un repartidor que debe entregar paquetes dentro de un tiempo límite, manteniendo su reputación y enfrentando condiciones climáticas variables.
+
+El proyecto fue diseñado con una arquitectura modular para favorecer la escalabilidad, mantenibilidad y eficiencia del código.
+
+---
+
+
+
+
+## Estructura del Proyecto
+## Módulos Base (`Clases_base/`)---------------------------------------------------------------------
+
+### clima.py
+Encargado de gestionar el sistema de clima dinámico.  
+Recibe información desde una API externa y utiliza una matriz de Markov para determinar las transiciones entre estados climáticos.  
+Complejidad O(n).
+
+---
+
+### factory.py
+Implementa el patrón Factory para la creación de objetos de tipo Paquete o Pedido.  
+Permite la generación de diferentes tipos de pedidos (básicos o prioritarios).  
+Complejidad O(1).
+
+---
+
+### jugador.py
+Representa al jugador dentro del juego.  
+Gestiona el movimiento, la interacción con el entorno, la recolección y entrega de paquetes, y el manejo del inventario.  
+También se conecta con las clases Puntaje y Reputacion.  
+Complejidad O(n), debido a las verificaciones dentro del mapa.
+
+---
+
+### mapa.py
+Gestiona la representación del mapa del juego.  
+Recibe los datos de la API para establecer las posiciones de los objetos dentro del entorno.  
+Trabaja sobre una matriz bidimensional de tiles.  
+Complejidad O(n²).
+
+---
+
+### pedidos.py
+Administra los objetos Paquete.  
+Cada paquete tiene un contador de tiempo (deadline) y un tipo que determina su prioridad.  
+Complejidad O(1) por paquete.
+
+---
+
+### puntaje.py
+Define el sistema de puntaje del jugador.  
+Evalúa las entregas según su tiempo (temprana, a tiempo o tardía) y calcula el puntaje final en función del desempeño.  
+La condición de victoria se basa en alcanzar un puntaje meta antes del límite de tiempo.  
+Complejidad O(1).
+
+---
+
+### reputacion.py
+Gestiona la reputación del jugador.  
+Afecta las recompensas y la dificultad del juego.  
+Si la reputación baja de 20 puntos, se activa la condición de derrota.  
+Complejidad = O(1).
+
+### Jugador_Ia Parte II
+---
+La implementación de una IA enemiga ("Jugador_Ia") añade un oponente controlado por el sistema que comparte los atributos básicos del jugador humano (posición, velocidad, inventario y objetivos). Su objetivo principal es competir por la recogida o el bloqueo de paquetes para aumentar la dificultad y dinamizar la partida. La IA:
+
+- Tiene los mismos estados y restricciones que el jugador (movimiento por tiles, colisiones, tiempos).
+- Toma decisiones basadas en el nivel de dificultad seleccionado.
+- Interactúa con el mapa y las entidades para intentar bloquear o distraer al jugador, priorizando paquetes cercanos, rutas de intercepción y acciones que reduzcan la eficiencia del jugador.
+- Está diseñada de forma modular y extensible: nuevos comportamientos o estrategias se integran como clases separadas sin modificar la lógica central.
+
+### Movimientos_Ia
+Movimientos_Ia implementa el patrón Strategy para encapsular distintos algoritmos de movimiento y toma de decisiones según la dificultad. Cada estrategia expone un método (por ejemplo decidir_movimiento(estado)) que puede usar desde comportamientos aleatorios hasta algoritmos de búsqueda o planificación.
+
+Resumen de Dificultades
+
+- **Fácil:** comportamiento simple y no óptimo — la IA patrulla o se mueve de forma aleatoria y reacciona poco a los paquetes cercanos. Comportamiento ligero, baja complejidad y respuesta rápida.
+
+- **Medio:** estrategia basada en búsquedas locales (p. ej. BFS o heurísticas simples) para dirigirse a paquetes cercanos y bloquear rutas. Respuestas reactivas con complejidad moderada (por búsqueda O(n)).
+
+- **Difícil:** planificación avanzada (p. ej. A* con heurística, predicción de la trayectoria del jugador e intención de interceptación). La IA prioriza bloquear entregas críticas y usa decisiones predictivas; mayor complejidad (p. ej. O(n log n) por búsqueda) y comportamiento más agresivo.
+
+Cada estrategia está desacoplada del resto del código y puede ajustarse —frecuencia de decisión, agresividad y rango de visión— para afinar la dificultad sin cambiar la lógica del juego.
+
+
+
+## Módulos del Juego (`Game/`))---------------------------------------------------------------------
+
+### config.py
+Contiene las constantes globales del juego, colores, tamaños de celdas, dimensiones de pantalla,
+entre otros parámetros configurables.  Permite ajustar el entorno del juego sin modificar el 
+código principal. Complejidad O(1).
+
+---
+
+### render.py
+Responsable de dibujar el mapa, los elementos visuales, el clima, el HUD y el inventario.  
+- El método draw_map() presenta una complejidad de O(n²) por el renderizado completo del mapa.  
+- Los eventos de clima operan con O(n).  
+- El inventario utiliza un heap de prioridad para mostrar los paquetes con mayor urgencia.
+
+---
+
+### screen.py
+Maneja las pantallas principales del juego: inicio, GameOver y GameWin.  
+Cada una dibuja su interfaz con complejidad O(n²) 
+Las estadísticas finales se representan mediante vectores
+
+---
+
+### stats.py
+Clase ligera para registrar eventos dentro del juego, tales como retrocesos, paquetes recogidos y tiempo de sesión.  
+No requiere memoria adicional significativa.  
+Complejidad O(1).
+
+---
+
+## Núcleo del Juego (game.py)
+
+### Clase Game
+Representa el controlador principal del juego.  
+Coordina el mapa, jugador, clima, paquetes, guardado y lógica general del ciclo de ejecución.
+
+### Controles del Jugador
+
+
+ESPACIO  Retroceder movimiento 
+ O  Aceptar paquete cercano 
+ P  Cancelar paquete cercano 
+ I  Mostrar inventario 
+ L  Guardado rápido 
+ ESC  Salir del juego 
+
+---
+
+## Análisis Algorítmico Global
+
+
+
+| render.py | O(n²) | Dibujo matricial del mapa |
+| mapa.py | O(n²) | Procesamiento y renderización de tiles |
+| game.py | O(n²) | Ciclo principal y renderizado completo |
+| clima.py | O(n) | Actualización climática lineal |
+| jugador.py | O(n) | Movimiento y detección de paquetes |
+| factory.py | O(1) | Creación puntual de objetos |
+
+---
+
+## Condiciones del Juego
+
+### Victoria
+- Alcanzar el puntaje objetivo definido en puntaje.py.  
+- El puntaje final se calcula en función del tiempo total jugado.
+
+### Derrota
+- Reputación menor a 20 puntos.  
+- Exceder los 900 segundos (15 minutos) sin cumplir la meta.
+
+---
+
+# ideas graficas
+fichero imagenes, desidimos utilizar diferentes tipos de imagenes para mostrar en el juego, 
+utilizando para el personaje principal ideas pixel art para cada posicion editadas en un software
+ademas de las imagenes de building, park y paquetes que se usan para identificar cada aspecto. 
+
+
+## Conclusiones
+
+CourierQuest demuestra la aplicación práctica de estructuras de datos dentro de un entorno de videojuego, logrando un equilibrio entre diseño modular, eficiencia algorítmica y jugabilidad.
+
+El proyecto implementa
+-Modularidad y separación de responsabilidades. Uso de colas, heaps y matrices. Persistencia de datos mediante archivos binarios y JSON. 
+ Análisis de complejidad formal en cada módulo. El proyecto aunque fue una experiencia dificil tambien implementando el uso de IA para desarrollar
+ algunas de las partes del proyecto nos ayudo a desarrollar mejor la logica de estructuras de datos, manejo de archivos y documentacion 
+ con el uso de la librerias como fue pygame, utilizando tambien tutoriales de desarollo de videojuegos para diversas mecanicas. 
+ La implementacion de una IA al modelo de desarrollo del videojuego logro que se fortaleciera la idea de como funcionan los modelos autonomos en dispositivos, como estos han trasformado la informatica y como aplicarlos en el dia a dia y tener un mejor conocimeinto de las bases tecnicas de como se desarrollan los modelos de IA en la vida real.
+
+
+
+
+## Tecnologías Utilizadas
+- Vscode
+- Python 3.11
+- Pygame  
+- Queue  
+- Heapq  
+- JSON  
+- Pickle  
+- API tigre externa para clima, mapa y condiciones de paquete
+- Copilot - ChatGpt5 - Gemini - deepseek
+
+---
+
+## Ejecución del Proyecto
+
+1. Instalar las dependencias:
+   pip install pygame

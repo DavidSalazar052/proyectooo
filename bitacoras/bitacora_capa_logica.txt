@@ -1,0 +1,429 @@
+prompt: como puedo usar las flechas para moverme en una pantalla de pygme
+
+este metodo se encarga del movimiento del jugador mediante eventos al tocar ciertas teclas (WASD)
+o flechitas, la clase Jugador utiliza esta clase (Patron Strategy) mediante una referencia como atributo
+
+class MovimientoFlechas(MovimientoStrategy):
+    def mover(self, jugador, teclas):  
+        if teclas[pygame.K_LEFT] or teclas[pygame.K_a]:
+            jugador.x -= jugador.vel  
+        if teclas[pygame.K_RIGHT] or teclas[pygame.K_d]:
+            jugador.x += jugador.vel 
+        if teclas[pygame.K_UP] or teclas[pygame.K_w]:
+            jugador.y -= jugador.vel  
+        if teclas[pygame.K_DOWN] or teclas[pygame.K_s]:
+            jugador.y += jugador.vel  
+
+--------------------------------------------------------------------------------------------------------------------
+
+promt: como puedo detectar y recoger paquetes utilizando una matriz, una lista de paquetes?
+todo esto para un juego de pygame
+
+class Jugador
+    def detectar_paquete_por_distancia(self, paquetes_en_mapa, mapa, distancia_max=30):
+        cell_size = 20  
+        #detectar el paquete mas cercano mediante una formula llamada "Distancia entre 2 puntos"
+        for paquete in paquetes_en_mapa:
+            paquete_pixel_x = paquete.pickup[0] * cell_size #se obtiene el x del pickup del paquete
+            paquete_pixel_y = paquete.pickup[1] * cell_size #se obtiene el y del pickup del paquete
+            
+            #se aplica la formula de la distancia entre 2 puntos
+            distancia = math.sqrt((self.x - paquete_pixel_x)**2 + (self.y - paquete_pixel_y)**2)
+
+            #verifica si cumple un rango determinado para poder recogerlo
+            if (0 <= paquete.pickup[0] < mapa.width and 
+                0 <= paquete.pickup[1] < mapa.height and
+                distancia <= distancia_max):
+                return paquete
+        return None
+
+    def intentar_recoger_paquete(self, mapa, lista_paquetes):
+        paquete_cercano = self.detectar_paquete_por_distancia(lista_paquetes, mapa)
+        
+        if paquete_cercano:
+            x, y = paquete_cercano.pickup[0], paquete_cercano.pickup[1]
+            if mapa.street_verification(x, y):
+                if self.recoger_paquete(paquete_cercano):
+                    if mapa.tiles[y][x] == 'D':
+                        mapa.tiles[y][x] = 'C'  
+                    lista_paquetes.remove(paquete_cercano)
+                    return True
+        return False
+
+
+Modificaciones realizadas:
+
+class Jugador:
+    def detectar_paquete_por_distancia(
+            self, paquetes_en_mapa, mapa, distancia_max=30):
+        # deteccion de paquetes apartir de distancia ecluidiana (prupuesto por
+        # la ia como la mejor opcion)
+        cell_size = 20
+        paquete_mas_cercano = None
+        menor_distancia = float('inf')
+
+        for paquete in paquetes_en_mapa:
+            # Eje x
+            paquete_pixel_x = paquete.pickup[0] * cell_size + cell_size // 2
+            # Eje y
+            paquete_pixel_y = paquete.pickup[1] * cell_size + cell_size // 2
+            #aplicacion de la formula
+            distancia = math.sqrt((self.x - paquete_pixel_x)
+                                  ** 2 + (self.y - paquete_pixel_y)**2)
+            if distancia < menor_distancia: #verificacion para obtener el paquete de menor rango
+                menor_distancia = distancia
+                paquete_mas_cercano = paquete
+        #verificacion de si cumple cierta distancia y de si existe dentro del mapa y se obtiene
+        if menor_distancia <= distancia_max and mapa.package_verification(
+                paquete_mas_cercano.pickup[0], paquete_mas_cercano.pickup[1]):
+            return paquete_mas_cercano #retorna el objeto a recoger (pickup)
+        return None
+
+    # recoleccion del paquete
+    def intentar_recoger_paquete(self, mapa, lista_paquetes, tiempo_actual=0):
+        paquete_cercano = self.detectar_paquete_por_distancia(
+            lista_paquetes, mapa) #obtiene el paquete mas cercano
+
+        if paquete_cercano:
+            #verificacion de si el paquete se logro ingresar a la cola de prioridad
+            if self.recoger_paquete(paquete_cercano, tiempo_actual): 
+                x, y = paquete_cercano.pickup[0], paquete_cercano.pickup[1]
+                # Restaurar la casilla original del paquete
+                if mapa.tiles[y][x] == 'D':
+                    mapa.tiles[y][x] = 'B'  # Restaurar a edificio
+                return paquete_cercano  # Retornamos el paquete recogido
+            else:
+                return None  #capacidad llena
+        return None          #paquete no existente
+
+------------------------------------------------------------------------------------------------------------------------
+    
+prompt: en base a el enunciado del proyecto que trabajamos revisa si el clima se hace de manera dinamica
+    
+    R/ ✅ Lo que YA TIENES implementado:
+✅ Cadena de Markov:
+
+Matriz de transiciones implementada
+Método next_Stage() usa probabilidades correctamente
+Notificación al jugador cuando cambia
+✅ Observer Pattern:
+
+weather.player = jugador conecta clima con jugador
+Método notify() actualiza al jugador
+Método update(stage) en jugador recibe cambios
+✅ Algunos efectos de clima:
+
+Rain, wind: +0.1 gasto resistencia
+Storm: +0.3 gasto resistencia
+Heat: +0.2 gasto resistencia
+✅ Sistema básico de cambio:
+
+Cambio cada 5 segundos (muy rápido)
+Integrado en el game loop
+❌ Lo que te FALTA implementar:
+❌ Multiplicadores de velocidad:
+
+
+import random  # NUEVO: Para duración aleatoria del clima
+❌ Duración correcta:
+
+Actual: 5 segundos
+Requerido: 45-60 segundos
+❌ Niveles de intensidad (0-1)
+
+❌ Transición suave (3-5 segundos)
+
+❌ Condiciones faltantes:
+
+rain_light, fog, cold, cloud
+
+en base a eso se aplicaron los cambios hechos por la id para una trasicion suave del clima 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+clima: codigo anterior 
+	def next_Stage(self):
+		probabilities = self.transitions.get(self.current, {})
+		weights = [probabilities.get(condition, 0) for condition in self.conditions]
+		if any(weights):
+			self.current = choices(
+				self.conditions, weights=weights, k=1
+			)[0]
+		print(f"Cambiando clima: {self.current}")
+		self.notify()
+		return self.current
+	
+	def notify(self):
+		self.player.update(self.current)
+
+clima : modificado (los comentarios son hechos por el equipo para mejor claridad de codigo)
+
+# Variables para transición suave
+		self.previous_state = self.current
+		self.previous_intensity = self.intensity
+		self.transition_time = 0  # Tiempo transcurrido en transición
+		self.transition_duration = uniform(3.0, 5.0)  # Duración de 3-5 segundos
+		self.in_transition = False
+
+
+	def next_Stage(self):
+		probabilities = self.transitions.get(self.current, {})
+		weights = [probabilities.get(condition, 0) for condition in self.conditions]
+		if any(weights):
+			# Guardar estado anterior para transición
+			self.previous_state = self.current
+			self.previous_intensity = self.intensity
+			
+			# Elegir nuevo estado
+			self.current = choices(
+				self.conditions, weights=weights, k=1
+			)[0]
+			self.intensity = uniform(0.0, 1.0)  # Nueva intensidad aleatoria
+			
+			# Iniciar transición suave
+			self.in_transition = True
+			self.transition_time = 0
+			self.transition_duration = uniform(3.0, 5.0)
+			
+			print(f"Iniciando transición: {self.previous_state} → {self.current} (duración: {self.transition_duration:.1f}s)")
+		return self.current
+	
+	def update_transition(self, delta_time): # hace la transicion suave entre los climas
+		if self.in_transition:
+			self.transition_time += delta_time # hace la suma de la transicion con el tiempo restante 
+			if self.transition_time >= self.transition_duration: # si la trasicion del tiempo es mayor a la duracion entonces se completo
+				self.in_transition = False # volvemos al valor de falso y se setea su transision como cero para la siguiente 
+				self.transition_time = 0 
+				print(f"Transición completada: {self.current} (intensidad: {self.intensity:.2f})")
+			self.notify() # se notifica al jugador los cambios 
+	
+	def get_interpolated_state(self): # esta funcion es para el medio interpolado de el clima 
+		if not self.in_transition: # si no hay transicion devuleve el mismo estado o clima
+			return self.current, self.intensity
+		
+		# Calcular factor de interpolación (0.0 = estado anterior, 1.0 = estado nuevo)
+		progress = self.transition_time / self.transition_duration
+		progress = min(1.0, max(0.0, progress))  # rangos de intensidad entre 0 y 1
+		
+		# Interpolación de intensidad
+		interpolated_intensity = self.previous_intensity + (self.intensity - self.previous_intensity) * progress
+		
+		# Para simplicidad, la condición cambia abruptamente a mitad de transición
+		if progress < 0.5: # mientras el progreso sea menor a 0.5 usa el clima anterior para que el cambio no sea tan brusco se usa la mitad
+			return self.previous_state, interpolated_intensity # clima y intesidad anterior 
+		else:
+			return self.current, interpolated_intensity # clima e intensidad nueva 
+	
+	def notify(self): # aqui solo se notifica a el jugador como un observer para variar o modificar el movimiento
+		state, intensity = self.get_interpolated_state()
+		self.player.update(state, intensity)
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+codigo del jugador antiguo
+
+
+    def get_velocidad_actual(self):
+        """Calcula la velocidad actual considerando peso y estado de resistencia"""
+        factor_peso = max(0.3, 1.0 - (self.peso * 0.15))
+        
+        # Factor de estado basado en resistencia
+        estado = self.get_estado_resistencia()
+        if estado == "Normal":
+            factor_estado = 1.0
+        elif estado == "Cansado":
+            factor_estado = 0.8  # velocidad ×0.8
+        else:  # Exhausto
+            factor_estado = 0.0  # no se mueve
+        
+        velocidad_actual = int(self.vel * factor_peso * factor_estado)
+        return max(0, velocidad_actual)  
+
+    def puede_moverse(self):
+        return self.resistencia > 0
+    
+    def actualizar_resistencia(self, en_movimiento: bool):
+        if en_movimiento:
+            gasto = 0.5
+            if self.peso > 3:
+                gasto += 0.2 * (self.peso - 3)
+            
+            # Extra por clima adverso 
+            #agregar mas situaciones, ya el observe y todo esta hecho
+            #solo es de agregar las situaciones que pida el enunciado
+            if self.stage in ['rain', 'wind']:
+                 gasto += 0.1
+            elif self.stage == 'storm':
+                 gasto += 0.3
+            elif self.stage == 'heat':
+                 gasto += 0.2
+            elif self.stage is None:
+                 pass
+            self.resistencia = max(0.0, self.resistencia - gasto)
+            self.resistencia = round(self.resistencia, 2)  
+        else:           
+            recuperacion = 5.0 / 60  
+            self.resistencia = min(100.0, self.resistencia + recuperacion)
+            self.resistencia = round(self.resistencia, 2) 
+
+codigo del jugador modificado:
+
+   def update(self, stage, intensity=1.0): # actualiza la resistencia en base a la intensidad
+        self.stage = stage
+        self.climate_intensity = intensity
+
+    def get_velocidad_actual(self):
+        """Calcula la velocidad actual considerando peso, estado de resistencia y clima"""
+        factor_peso = max(0.3, 1.0 - (self.peso * 0.15))
+        
+        # Factor de estado basado en resistencia
+        estado = self.get_estado_resistencia()
+        if estado == "Normal":
+            factor_estado = 1.0
+        elif estado == "Cansado":
+            factor_estado = 0.8  # velocidad ×0.8
+        else:  # Exhausto
+            factor_estado = 0.0  # no se mueve
+        
+        # Factor de clima según multiplicadores especificados para el jugador 
+        multiplicadores_clima = {
+            'clear': 1.00,
+            'clouds': 0.98,
+            'rain_light': 0.90,
+            'rain': 0.85,
+            'storm': 0.75,
+            'fog': 0.88,
+            'wind': 0.92,
+            'heat': 0.90,
+            'cold': 0.92
+        }
+        factor_clima_base = multiplicadores_clima.get(self.stage, 1.0) # factor del clima para el movimiento del jugador 
+        
+        intensity_factor = getattr(self, 'climate_intensity', 1.0) # aqui se obtieene el valor de la intensidad del clima para el pj
+        if self.stage == 'clear':
+            # Clear no se ve afectado por intensidad
+            factor_clima = factor_clima_base
+        else:
+            # Para otros climas, la intensidad determina qué tan cerca del factor base estamos
+            factor_clima = 1.0 + (factor_clima_base - 1.0) * intensity_factor
+        
+        velocidad_actual = int(self.vel * factor_peso * factor_estado * factor_clima)
+        return max(0, velocidad_actual)  
+---------------------------------------------------------------------------------------------------------------------------------------------------------------
+por ultimo game antiguo:
+       def _update_weather(self, ultimo_cambio_clima):
+       if self.stats.tiempo_actual >= ultimo_cambio_clima + 5:
+           self.mapa.weather.next_Stage()
+           return self.stats.tiempo_actual
+       return ultimo_cambio_clima
+
+
+
+game nuevo: 
+    def _update_weather(self, ultimo_cambio_clima):
+    # TRANSICIÓN SUAVE: Actualizar interpolación cada frame
+    delta_time = 1.0 / 60.0  # 1/60 segundos por frame
+    self.mapa.weather.update_transition(delta_time)
+    
+    # DURACIÓN ALEATORIA: Cambiar según tiempo aleatorio
+    if self.stats.tiempo_actual >= ultimo_cambio_clima + self.duracion_clima_actual:
+        self.mapa.weather.next_Stage()                       # Iniciar nueva transición
+        self.duracion_clima_actual = random.randint(45, 60)  # Nueva duración aleatoria
+        return self.stats.tiempo_actual
+    return ultimo_cambio_clima
+
+---------------------------------------------------------------------------------------------------------------------
+
+promt:
+ayudame a ver que me falta para poder cumplir con la funcion de este code, mi idea es que
+haya un vector original y un vector copia, este vector copia es el que vamos a estae utilizando para 
+realizar inserciones al mapa y sacar paquetes del vector cada que se ingrese al mapa, cuando
+el vector copia esta vacio este lo que hace es copiar de nuevo el original para que asi continue el proceso
+este es mi code:
+
+mi idea de este metodo es de que cuando la lista este vacia, vuelva a copiar la origianal y siga con el proceso, puedes adaptarlo?
+
+codigo anterior:
+
+class Game:
+    def inserccion_aleatoria_paquete(self):
+        now = pygame.time.get_ticks() // 1000  # en segundos
+
+        # Spawn una vez cada spawn_interval
+        if self.paquetes_copy and (now - self._last_paquete_spawn) >= self.spawn_interval:
+            nuevo_paquete = self.paquetes_copy.pop(0)
+            self.mapa.package_insercion(nuevo_paquete)
+            self._last_paquete_spawn = now   # actualizar timestamp
+
+        # Resetear cada reset_interval
+        if (now - self._last_paquete_reset) >= self.reset_interval:
+            self.paquetes_copy = self.paquetes.copy()
+            self._last_paquete_reset = now   # actualizar timestamp
+
+
+este es el resultado que me dio la IA:
+
+class Game:
+    def inserccion_aleatoria_paquete(self):
+       now = pygame.time.get_ticks() // 1000  # en segundos
+
+        # Primer spawn en el segundo 0
+       if inicio is True:
+           if self.paquetes_copy:
+               nuevo_paquete = self.paquetes_copy.pop(0)
+               self.mapa.package_insercion(nuevo_paquete)
+               self._last_paquete_spawn = now
+               inicio = False  # flag para no repetir este bloque
+           return
+
+       # Si no hay paquetes → reponer y resetear el timer
+       if not self.paquetes_copy:
+           self.paquetes_copy = self.paquetes.copy()
+           self._last_paquete_spawn = now
+
+       # Spawnear normal cada intervalo
+       if self.paquetes_copy and (now - self._last_paquete_spawn) >= self.spawn_interval:
+           nuevo_paquete = self.paquetes_copy.pop(0)
+           self.mapa.package_insercion(nuevo_paquete)
+           self._last_paquete_spawn = now
+
+
+------------------------------------------------------------------------------------------------------------------
+
+promt: ayudame a hacer una clase auxiliar que me ayude con el dibujado del mapa para pygame, que esta 
+me ayude con variables con colores y tamaños de ventana y tamañao y fuentes de letra
+
+import pygame
+
+# --- Tamaños de celdas y mapa ---
+CELL_SIZE = 20
+MAP_WIDTH = 30 * CELL_SIZE
+MAP_HEIGHT = 30 * CELL_SIZE
+# Eliminamos panel lateral: ancho 0 para que el mapa ocupe toda la ventana
+PANEL_WIDTH = 0
+
+# La ventana ahora es exactamente del tamaño del mapa
+WINDOW_SIZE = (MAP_WIDTH, MAP_HEIGHT)
+
+# --- Fuentes ---
+pygame.font.init()
+FONT_SMALL = pygame.font.Font(None, 18)
+FONT_MEDIUM = pygame.font.Font(None, 22)
+FONT_LARGE = pygame.font.Font(None, 28)
+
+# --- Colores ---
+COLORS = {
+    'C': (100, 100, 100),       # Calle - gris
+    'S': (255, 255, 100),       # Semáforo - amarillo claro
+    'P': (100, 255, 100),       # Plaza - verde claro
+    'B': (127, 255, 212),       # Edificio - turquesa
+    'D': (255, 0, 255),         # Paquete - magenta
+    'background': (30, 30, 30),  # Fondo
+    'panel_bg': (50, 50, 50),   # Panel lateral
+    'Dropoff': (40, 150, 250),  # Área de entrega
+    'text': (255, 255, 255),    # Blanco
+    'text_yellow': (255, 255, 0),
+    'text_green': (0, 255, 0),
+    'text_red': (255, 100, 100),
+    'border': (100, 100, 100)
+}
+
+
+
+--------------------------------------------------------------------------------------------------------------------------
